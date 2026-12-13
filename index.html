@@ -9,10 +9,10 @@
   h2 { color: #38bdf8; margin-bottom: 4px; }
   .sub { color: #94a3b8; margin-bottom: 14px; font-size: 0.95em; }
   #alertBanner { display: none; background: #dc2626; color: white; padding: 12px 16px; border-radius: 8px; font-weight: bold; margin-bottom: 16px; }
-  .grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 18px; }
+  .grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 18px; }
   @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
   .card { background: #1e293b; padding: 16px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
-  img { width: 100%; height: 460px; border-radius: 8px; background: #000; object-fit: contain; border: 1px solid #334155; }
+  img { width: 100%; height: 480px; border-radius: 8px; background: #000; object-fit: contain; border: 1px solid #334155; }
   .sensor-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
   .sensor-box { background: #0f172a; padding: 10px 6px; border-radius: 8px; text-align: center; border: 1px solid #334155; }
   .sensor-label { font-size: 0.75em; color: #94a3b8; display: block; margin-bottom: 4px; }
@@ -25,7 +25,7 @@
   button.warn { background: #d97706; }
   button.active-mode { outline: 2px solid #f8fafc; box-shadow: 0 0 10px rgba(56,189,248,0.6); }
   input, select { padding: 8px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: white; }
-  input { width: 220px; }
+  input { width: 230px; }
   .badge { padding: 4px 8px; border-radius: 5px; font-weight: bold; font-size: 0.85em; }
   .low { background: #166534; } .med { background: #a16207; } .high { background: #991b1b; }
   table { width: 100%; border-collapse: collapse; margin-top: 10px; }
@@ -41,7 +41,7 @@
 <div id="alertBanner"></div>
 
 <div class="grid">
-  <!-- 1. LARGE LIVE CAMERA STREAM -->
+  <!-- 1. LARGE LIVE CAMERA STREAM (PORT 81) -->
   <div class="card">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
       <h3 style="margin:0;">Live ESP32-CAM Patrol Vision</h3>
@@ -69,7 +69,7 @@
     </div>
   </div>
 
-  <!-- 2. MODE SWITCHER & ALL LIVE PICO SENSORS -->
+  <!-- 2. REMOTE MODE SWITCHER & ALL LIVE PICO SENSORS -->
   <div class="card">
     <h3 style="margin-top:0;">Remote Rover Mode Control</h3>
     <div class="controls" style="margin-bottom:14px;">
@@ -163,17 +163,28 @@
 let counts = { obs: 0, alr: 0, dlv: 0 };
 let lastSeenEventId = 0;
 
+function getApiBase() {
+  return document.getElementById('camUrl').value
+    .trim()
+    .replace(':81/stream', '')
+    .replace('/stream', '')
+    .replace(/\/$/, '');
+}
+
 function updateCam() {
-  let url = document.getElementById('camUrl').value.trim();
-  if (!url.startsWith('http://') && !url.startsWith('https://')) url = 'http://' + url;
-  if (!url.endsWith('/stream')) url = url.replace(/\/$/, '') + '/stream';
-  document.getElementById('camUrl').value = url;
-  document.getElementById('camImg').src = url;
+  let raw = document.getElementById('camUrl').value.trim();
+  if (!raw.startsWith('http://') && !raw.startsWith('https://')) {
+    raw = 'http://' + raw;
+  }
+  let base = raw.replace(':81/stream', '').replace('/stream', '').replace(/\/$/, '');
+  let streamUrl = base + ':81/stream';
+  document.getElementById('camUrl').value = streamUrl;
+  document.getElementById('camImg').src = streamUrl;
 }
 
 function setRoverMode(mode) {
-  const camBase = document.getElementById('camUrl').value.replace('/stream', '');
-  fetch(`${camBase}/mode?set=${mode}`).catch(() => {});
+  const apiBase = getApiBase();
+  fetch(`${apiBase}/mode?set=${mode}`).catch(() => {});
   highlightModeButton(mode);
 }
 
@@ -233,20 +244,21 @@ function updateRiskTable() {
   tbody.innerHTML = zones.map(z => {
     let score = Math.min(98, Math.max(12, Math.round(z.base + nightBonus * 0.5)));
     let level = score >= 70 ? ['HIGH RISK', 'high', 'Immediate Patrol'] :
-                score >= 45 ? ['MEDIUM RISK', 'med', 'Routine Check'] :
-                              ['LOW RISK', 'low', 'Normal'];
-    return `<tr>
-      <td>${z.name}</td>
-      <td><span class="badge ${level[1]}">${level[0]}</span></td>
-      <td>${score}%</td>
-      ${level}
+    score >= 45 ? ['MEDIUM RISK', 'med', 'Routine Check'] :
+['LOW RISK', 'low', 'Normal'];
+return `
+${z.name}
+${level}
+${score}%
+${level}
 `;
 }).join('');
 }
+// Poll all 14 Pico sensor & state values from Port 80 (/status) every 1 second
 setInterval(async () => {
 try {
-const camBase = document.getElementById('camUrl').value.replace('/stream', '');
-const res = await fetch(camBase + '/status');
+const apiBase = getApiBase();
+const res = await fetch(apiBase + '/status');
 const data = await res.json();
 document.getElementById('linkState').innerText = 'Live Connected';
 document.getElementById('roverMode').innerText = data.mode;
@@ -277,3 +289,4 @@ document.getElementById('linkState').innerText = 'Waiting for Rover';
 }
 }, 1000);
 updateRiskTable();
+
