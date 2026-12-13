@@ -39,15 +39,15 @@
   </div>
 
   <div class="card">
-    <h3>Rover Telemetry & Event Logger</h3>
-    <p>Active Zone: <b>ECE Block</b> | Box: <b id="boxStatus">LOCKED</b></p>
+    <h3>Live Rover Telemetry (<span id="linkState">Syncing...</span>)</h3>
+    <p>Motor: <b id="motorState">STOP</b> | Box: <b id="boxStatus">LOCKED</b></p>
     <p>Obstacles: <b id="obs">0</b> | Security Alerts: <b id="alr">0</b> | Deliveries: <b id="dlv">0</b></p>
     <div class="controls">
-      <button onclick="logEvent('OBSTACLE', 'Ultrasonic obstacle avoided')">+ Obstacle</button>
-      <button class="alert" onclick="logEvent('SECURITY', 'MPU6050 tilt / motion alert')">+ Security Alert</button>
-      <button class="ok" onclick="logDelivery()">+ RFID Delivery</button>
+      <button onclick="logEvent('OBSTACLE', 'Manual obstacle test')">+ Obstacle</button>
+      <button class="alert" onclick="logEvent('SECURITY', 'Manual security test')">+ Alert</button>
+      <button class="ok" onclick="logDelivery()">+ Delivery</button>
     </div>
-    <h4>Patrol Event Logs</h4>
+    <h4>Live Combined Event Logs</h4>
     <ul id="logs"></ul>
   </div>
 
@@ -62,9 +62,18 @@
 
 <script>
 let counts = { obs: 0, alr: 0, dlv: 0 };
+let lastSeenEventId = 0;
 
 function updateCam() {
-  document.getElementById('camImg').src = document.getElementById('camUrl').value;
+  let url = document.getElementById('camUrl').value.trim();
+  if (!url.startsWith('http://') && !url.startsWith('https://')) {
+    url = 'http://' + url;
+  }
+  if (!url.endsWith('/stream')) {
+    url = url.replace(/\/$/, '') + '/stream';
+  }
+  document.getElementById('camUrl').value = url;
+  document.getElementById('camImg').src = url;
 }
 
 function logEvent(type, detail) {
@@ -114,7 +123,31 @@ function updateRiskTable() {
   }).join('');
 }
 
+// Auto-poll combined Pico + ESP32-CAM status every 1.5 seconds
+setInterval(async () => {
+  try {
+    const camBase = document.getElementById('camUrl').value.replace('/stream', '');
+    const res = await fetch(camBase + '/status');
+    const data = await res.json();
+
+    document.getElementById('linkState').innerText = 'Rover Live';
+    document.getElementById('motorState').innerText = data.motor;
+
+    if (data.eventId > lastSeenEventId) {
+      lastSeenEventId = data.eventId;
+      if (data.type === 'DELIVERY') {
+        logDelivery();
+      } else {
+        logEvent(data.type, data.detail);
+      }
+    }
+  } catch (e) {
+    document.getElementById('linkState').innerText = 'Waiting for Rover Wi-Fi';
+  }
+}, 1500);
+
 updateRiskTable();
 </script>
 </body>
 </html>
+
