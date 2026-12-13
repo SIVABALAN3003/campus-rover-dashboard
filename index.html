@@ -5,23 +5,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AI Autonomous Campus Rover Dashboard</title>
 <style>
-  body { font-family: Arial, sans-serif; background: #0f172a; color: #f8fafc; margin: 20px; }
+  body { font-family: Arial, sans-serif; background: #0f172a; color: #f8fafc; margin: 18px; }
   h2 { color: #38bdf8; margin-bottom: 4px; }
-  .sub { color: #94a3b8; margin-bottom: 15px; font-size: 0.95em; }
+  .sub { color: #94a3b8; margin-bottom: 14px; font-size: 0.95em; }
   #alertBanner { display: none; background: #dc2626; color: white; padding: 12px 16px; border-radius: 8px; font-weight: bold; margin-bottom: 16px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 18px; }
+  .grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 18px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
   .card { background: #1e293b; padding: 16px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
-  img { width: 100%; border-radius: 8px; background: #000; min-height: 230px; object-fit: cover; }
-  .sensor-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
-  .sensor-box { background: #0f172a; padding: 10px; border-radius: 8px; text-align: center; border: 1px solid #334155; }
-  .sensor-label { font-size: 0.8em; color: #94a3b8; display: block; margin-bottom: 4px; }
-  .sensor-val { font-size: 1.2em; font-weight: bold; color: #38bdf8; }
-  .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-  button { background: #0284c7; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+  img { width: 100%; height: 460px; border-radius: 8px; background: #000; object-fit: contain; border: 1px solid #334155; }
+  .sensor-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+  .sensor-box { background: #0f172a; padding: 10px 6px; border-radius: 8px; text-align: center; border: 1px solid #334155; }
+  .sensor-label { font-size: 0.75em; color: #94a3b8; display: block; margin-bottom: 4px; }
+  .sensor-val { font-size: 1.05em; font-weight: bold; color: #38bdf8; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  button { background: #0284c7; color: white; border: none; padding: 9px 13px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+  button:hover { opacity: 0.9; }
   button.alert { background: #dc2626; }
   button.ok { background: #16a34a; }
-  input, select { padding: 7px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: white; }
-  input { width: 200px; }
+  button.warn { background: #d97706; }
+  button.active-mode { outline: 2px solid #f8fafc; box-shadow: 0 0 10px rgba(56,189,248,0.6); }
+  input, select { padding: 8px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: white; }
+  input { width: 220px; }
   .badge { padding: 4px 8px; border-radius: 5px; font-weight: bold; font-size: 0.85em; }
   .low { background: #166534; } .med { background: #a16207; } .high { background: #991b1b; }
   table { width: 100%; border-collapse: collapse; margin-top: 10px; }
@@ -32,43 +36,57 @@
 <body>
 
 <h2>AI-Adaptive Autonomous Campus Rover</h2>
-<div class="sub">Live Sensor Fusion, Authenticated Delivery & Predictive Risk Command</div>
+<div class="sub">Live Sensor Fusion, Remote Mode Command & Predictive Risk Scoring</div>
 
 <div id="alertBanner"></div>
 
 <div class="grid">
-  <!-- 1. LIVE CAMERA STREAM -->
+  <!-- 1. LARGE LIVE CAMERA STREAM -->
   <div class="card">
-    <h3>Live ESP32-CAM Patrol Vision</h3>
-    <div style="margin-bottom:10px;">
-      <input type="text" id="camUrl" value="http://10.93.164">
-      <button onclick="updateCam()">Connect</button>
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+      <h3 style="margin:0;">Live ESP32-CAM Patrol Vision</h3>
+      <div>
+        <input type="text" id="camUrl" value="http://10.93.164">
+        <button onclick="updateCam()">Connect</button>
+      </div>
     </div>
+
     <img id="camImg" src="http://10.93.164" alt="Connect to ESP32-CAM hotspot to view live feed">
-    <div class="sensor-grid" style="grid-template-columns: repeat(2, 1fr); margin-top:12px;">
+
+    <div class="sensor-grid" style="grid-template-columns: repeat(3, 1fr); margin-top:12px;">
       <div class="sensor-box">
-        <span class="sensor-label">180° Camera Pan</span>
+        <span class="sensor-label">180° Camera Pan (GP22)</span>
         <span class="sensor-val" id="camAngle">90°</span>
       </div>
       <div class="sensor-box">
-        <span class="sensor-label">Wi-Fi Link Status</span>
-        <span class="sensor-val" id="linkState" style="font-size:1em;">Syncing...</span>
+        <span class="sensor-label">Active Rover Mode</span>
+        <span class="sensor-val" id="roverMode" style="color:#4ade80;">PATROL</span>
+      </div>
+      <div class="sensor-box">
+        <span class="sensor-label">Wi-Fi Telemetry Link</span>
+        <span class="sensor-val" id="linkState">Syncing...</span>
       </div>
     </div>
   </div>
 
-  <!-- 2. LIVE PICO SENSOR TELEMETRY -->
+  <!-- 2. MODE SWITCHER & ALL LIVE PICO SENSORS -->
   <div class="card">
-    <h3>Live Raspberry Pi Pico Sensors</h3>
+    <h3 style="margin-top:0;">Remote Rover Mode Control</h3>
+    <div class="controls" style="margin-bottom:14px;">
+      <button id="btn_PATROL" class="ok" onclick="setRoverMode('PATROL')">Patrol Mode</button>
+      <button id="btn_DELIVERY" onclick="setRoverMode('DELIVERY')">Delivery Run</button>
+      <button id="btn_DELIVERY_WAIT" class="warn" onclick="setRoverMode('DELIVERY_WAIT')">Wait for RFID</button>
+      <button id="btn_STOP" class="alert" onclick="setRoverMode('STOP')">Stop Rover</button>
+    </div>
+
     <p>
-      Zone:
+      Active Zone:
       <select id="activeZone" onchange="updateRiskTable()">
         <option value="0">Main Gate</option>
         <option value="1" selected>ECE Block</option>
         <option value="2">Library Corridor</option>
         <option value="3">Canteen</option>
       </select>
-      | Mode: <b id="roverMode" style="color:#38bdf8;">PATROL</b>
     </p>
 
     <div class="sensor-grid">
@@ -84,6 +102,7 @@
         <span class="sensor-label">Right Ultrasonic</span>
         <span class="sensor-val" id="distR">-- cm</span>
       </div>
+
       <div class="sensor-box">
         <span class="sensor-label">MPU6050 Roll</span>
         <span class="sensor-val" id="tiltRoll">0.0°</span>
@@ -93,19 +112,40 @@
         <span class="sensor-val" id="tiltPitch">0.0°</span>
       </div>
       <div class="sensor-box">
-        <span class="sensor-label">Parcel Box</span>
-        <span class="sensor-val" id="boxStatus" style="font-size:1em;">LOCKED</span>
+        <span class="sensor-label">MPU6050 Accel</span>
+        <span class="sensor-val" id="accelG">1.00 g</span>
+      </div>
+
+      <div class="sensor-box">
+        <span class="sensor-label">Drive Motors</span>
+        <span class="sensor-val" id="motorState">STOP</span>
+      </div>
+      <div class="sensor-box">
+        <span class="sensor-label">Parcel Box Servo</span>
+        <span class="sensor-val" id="boxStatus">LOCKED</span>
+      </div>
+      <div class="sensor-box">
+        <span class="sensor-label">Alarm Buzzer</span>
+        <span class="sensor-val" id="buzzerState">OFF</span>
+      </div>
+
+      <div class="sensor-box">
+        <span class="sensor-label">Last RFID UID</span>
+        <span class="sensor-val" id="rfidUid">NONE</span>
+      </div>
+      <div class="sensor-box">
+        <span class="sensor-label">RFID Auth Status</span>
+        <span class="sensor-val" id="rfidStatus">WAITING</span>
+      </div>
+      <div class="sensor-box">
+        <span class="sensor-label">Arrival Button</span>
+        <span class="sensor-val" id="btnState">IDLE</span>
       </div>
     </div>
 
-    <p>Motor: <b id="motorState">STOP</b> | Obstacles: <b id="obs">0</b> | Alerts: <b id="alr">0</b> | Deliveries: <b id="dlv">0</b></p>
+    <p>Totals — Obstacles: <b id="obs">0</b> | Alerts: <b id="alr">0</b> | Deliveries: <b id="dlv">0</b></p>
 
-    <div class="controls">
-      <button onclick="logEvent('OBSTACLE', 'Manual obstacle test')">+ Obstacle</button>
-      <button class="alert" onclick="logEvent('SECURITY', 'Manual tilt/tamper test')">+ Alert</button>
-      <button class="ok" onclick="logDelivery('Manual handover test')">+ Delivery</button>
-    </div>
-    <h4>Live Combined Event Logs</h4>
+    <h4>Live Event Logs</h4>
     <ul id="logs"></ul>
   </div>
 
@@ -129,6 +169,19 @@ function updateCam() {
   if (!url.endsWith('/stream')) url = url.replace(/\/$/, '') + '/stream';
   document.getElementById('camUrl').value = url;
   document.getElementById('camImg').src = url;
+}
+
+function setRoverMode(mode) {
+  const camBase = document.getElementById('camUrl').value.replace('/stream', '');
+  fetch(`${camBase}/mode?set=${mode}`).catch(() => {});
+  highlightModeButton(mode);
+}
+
+function highlightModeButton(mode) {
+  ['PATROL', 'DELIVERY', 'DELIVERY_WAIT', 'STOP'].forEach(m => {
+    const btn = document.getElementById('btn_' + m);
+    if (btn) btn.classList.toggle('active-mode', m === mode);
+  });
 }
 
 function showBanner(text) {
@@ -186,44 +239,41 @@ function updateRiskTable() {
       <td>${z.name}</td>
       <td><span class="badge ${level[1]}">${level[0]}</span></td>
       <td>${score}%</td>
-      <td>${level[2]}</td>
-    </tr>`;
-  }).join('');
+      ${level}
+`;
+}).join('');
 }
-
-// Poll all Pico values from ESP32-CAM /status every 1 second
 setInterval(async () => {
-  try {
-    const camBase = document.getElementById('camUrl').value.replace('/stream', '');
-    const res = await fetch(camBase + '/status');
-    const data = await res.json();
-
-    document.getElementById('linkState').innerText = 'Live Connected';
-    document.getElementById('roverMode').innerText = data.mode;
-    document.getElementById('motorState').innerText = data.motor;
-    document.getElementById('boxStatus').innerText = data.box;
-    document.getElementById('camAngle').innerText = data.camAngle + '°';
-
-    document.getElementById('distF').innerText = (data.f == "-1") ? "OUT" : data.f + " cm";
-    document.getElementById('distL').innerText = (data.l == "-1") ? "OUT" : data.l + " cm";
-    document.getElementById('distR').innerText = (data.r == "-1") ? "OUT" : data.r + " cm";
-    document.getElementById('tiltRoll').innerText = data.roll + "°";
-    document.getElementById('tiltPitch').innerText = data.pitch + "°";
-
-    if (data.eventId > lastSeenEventId) {
-      lastSeenEventId = data.eventId;
-      if (data.type === 'DELIVERY') {
-        logDelivery(data.detail);
-      } else {
-        logEvent(data.type, data.detail);
-      }
-    }
-  } catch (e) {
-    document.getElementById('linkState').innerText = 'Waiting for Rover';
-  }
+try {
+const camBase = document.getElementById('camUrl').value.replace('/stream', '');
+const res = await fetch(camBase + '/status');
+const data = await res.json();
+document.getElementById('linkState').innerText = 'Live Connected';
+document.getElementById('roverMode').innerText = data.mode;
+highlightModeButton(data.mode);
+document.getElementById('motorState').innerText = data.motor;
+document.getElementById('boxStatus').innerText = data.box;
+document.getElementById('camAngle').innerText = data.camAngle + '°';
+document.getElementById('distF').innerText = (data.f == "-1") ? "OUT" : data.f + " cm";
+document.getElementById('distL').innerText = (data.l == "-1") ? "OUT" : data.l + " cm";
+document.getElementById('distR').innerText = (data.r == "-1") ? "OUT" : data.r + " cm";
+document.getElementById('tiltRoll').innerText = data.roll + "°";
+document.getElementById('tiltPitch').innerText = data.pitch + "°";
+document.getElementById('accelG').innerText = data.accel + " g";
+document.getElementById('rfidUid').innerText = data.rfidUid;
+document.getElementById('rfidStatus').innerText = data.rfidStatus;
+document.getElementById('buzzerState').innerText = data.buzzer;
+document.getElementById('btnState').innerText = data.btn;
+if (data.eventId > lastSeenEventId) {
+lastSeenEventId = data.eventId;
+if (data.type === 'DELIVERY') {
+logDelivery(data.detail);
+} else {
+logEvent(data.type, data.detail);
+}
+}
+} catch (e) {
+document.getElementById('linkState').innerText = 'Waiting for Rover';
+}
 }, 1000);
-
 updateRiskTable();
-</script>
-</body>
-</html>
