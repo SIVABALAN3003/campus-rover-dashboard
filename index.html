@@ -7,50 +7,109 @@
 <style>
   body { font-family: Arial, sans-serif; background: #0f172a; color: #f8fafc; margin: 20px; }
   h2 { color: #38bdf8; margin-bottom: 4px; }
-  .sub { color: #94a3b8; margin-bottom: 18px; font-size: 0.95em; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; }
+  .sub { color: #94a3b8; margin-bottom: 15px; font-size: 0.95em; }
+  #alertBanner { display: none; background: #dc2626; color: white; padding: 12px 16px; border-radius: 8px; font-weight: bold; margin-bottom: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 18px; }
   .card { background: #1e293b; padding: 16px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
-  img { width: 100%; border-radius: 8px; background: #000; min-height: 240px; object-fit: cover; }
+  img { width: 100%; border-radius: 8px; background: #000; min-height: 230px; object-fit: cover; }
+  .sensor-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
+  .sensor-box { background: #0f172a; padding: 10px; border-radius: 8px; text-align: center; border: 1px solid #334155; }
+  .sensor-label { font-size: 0.8em; color: #94a3b8; display: block; margin-bottom: 4px; }
+  .sensor-val { font-size: 1.2em; font-weight: bold; color: #38bdf8; }
   .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
   button { background: #0284c7; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: bold; }
   button.alert { background: #dc2626; }
   button.ok { background: #16a34a; }
-  input { padding: 7px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: white; width: 210px; }
+  input, select { padding: 7px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: white; }
+  input { width: 200px; }
   .badge { padding: 4px 8px; border-radius: 5px; font-weight: bold; font-size: 0.85em; }
   .low { background: #166534; } .med { background: #a16207; } .high { background: #991b1b; }
   table { width: 100%; border-collapse: collapse; margin-top: 10px; }
   td, th { padding: 8px; border-bottom: 1px solid #334155; text-align: left; }
-  ul { padding-left: 18px; max-height: 150px; overflow-y: auto; line-height: 1.5; }
+  ul { padding-left: 18px; max-height: 140px; overflow-y: auto; line-height: 1.5; }
 </style>
 </head>
 <body>
 
 <h2>AI-Adaptive Autonomous Campus Rover</h2>
-<div class="sub">Dynamic Delivery, Security & Predictive Risk Detection</div>
+<div class="sub">Live Sensor Fusion, Authenticated Delivery & Predictive Risk Command</div>
+
+<div id="alertBanner"></div>
 
 <div class="grid">
+  <!-- 1. LIVE CAMERA STREAM -->
   <div class="card">
-    <h3>Live ESP32-CAM Vision Stream</h3>
+    <h3>Live ESP32-CAM Patrol Vision</h3>
     <div style="margin-bottom:10px;">
-      <input id="camUrl" value="http://10.93.164">
+      <input type="text" id="camUrl" value="http://10.93.164">
       <button onclick="updateCam()">Connect</button>
     </div>
     <img id="camImg" src="http://10.93.164" alt="Connect to ESP32-CAM hotspot to view live feed">
+    <div class="sensor-grid" style="grid-template-columns: repeat(2, 1fr); margin-top:12px;">
+      <div class="sensor-box">
+        <span class="sensor-label">180° Camera Pan</span>
+        <span class="sensor-val" id="camAngle">90°</span>
+      </div>
+      <div class="sensor-box">
+        <span class="sensor-label">Wi-Fi Link Status</span>
+        <span class="sensor-val" id="linkState" style="font-size:1em;">Syncing...</span>
+      </div>
+    </div>
   </div>
 
+  <!-- 2. LIVE PICO SENSOR TELEMETRY -->
   <div class="card">
-    <h3>Live Rover Telemetry (<span id="linkState">Syncing...</span>)</h3>
-    <p>Motor: <b id="motorState">STOP</b> | Box: <b id="boxStatus">LOCKED</b></p>
-    <p>Obstacles: <b id="obs">0</b> | Security Alerts: <b id="alr">0</b> | Deliveries: <b id="dlv">0</b></p>
+    <h3>Live Raspberry Pi Pico Sensors</h3>
+    <p>
+      Zone:
+      <select id="activeZone" onchange="updateRiskTable()">
+        <option value="0">Main Gate</option>
+        <option value="1" selected>ECE Block</option>
+        <option value="2">Library Corridor</option>
+        <option value="3">Canteen</option>
+      </select>
+      | Mode: <b id="roverMode" style="color:#38bdf8;">PATROL</b>
+    </p>
+
+    <div class="sensor-grid">
+      <div class="sensor-box">
+        <span class="sensor-label">Left Ultrasonic</span>
+        <span class="sensor-val" id="distL">-- cm</span>
+      </div>
+      <div class="sensor-box">
+        <span class="sensor-label">Front Ultrasonic</span>
+        <span class="sensor-val" id="distF">-- cm</span>
+      </div>
+      <div class="sensor-box">
+        <span class="sensor-label">Right Ultrasonic</span>
+        <span class="sensor-val" id="distR">-- cm</span>
+      </div>
+      <div class="sensor-box">
+        <span class="sensor-label">MPU6050 Roll</span>
+        <span class="sensor-val" id="tiltRoll">0.0°</span>
+      </div>
+      <div class="sensor-box">
+        <span class="sensor-label">MPU6050 Pitch</span>
+        <span class="sensor-val" id="tiltPitch">0.0°</span>
+      </div>
+      <div class="sensor-box">
+        <span class="sensor-label">Parcel Box</span>
+        <span class="sensor-val" id="boxStatus" style="font-size:1em;">LOCKED</span>
+      </div>
+    </div>
+
+    <p>Motor: <b id="motorState">STOP</b> | Obstacles: <b id="obs">0</b> | Alerts: <b id="alr">0</b> | Deliveries: <b id="dlv">0</b></p>
+
     <div class="controls">
       <button onclick="logEvent('OBSTACLE', 'Manual obstacle test')">+ Obstacle</button>
-      <button class="alert" onclick="logEvent('SECURITY', 'Manual security test')">+ Alert</button>
-      <button class="ok" onclick="logDelivery()">+ Delivery</button>
+      <button class="alert" onclick="logEvent('SECURITY', 'Manual tilt/tamper test')">+ Alert</button>
+      <button class="ok" onclick="logDelivery('Manual handover test')">+ Delivery</button>
     </div>
     <h4>Live Combined Event Logs</h4>
     <ul id="logs"></ul>
   </div>
 
+  <!-- 3. PREDICTIVE RISK SCORING -->
   <div class="card" style="grid-column: 1 / -1;">
     <h3>Predictive Campus Risk Scoring (Zone & Time Model)</h3>
     <table>
@@ -66,47 +125,56 @@ let lastSeenEventId = 0;
 
 function updateCam() {
   let url = document.getElementById('camUrl').value.trim();
-  if (!url.startsWith('http://') && !url.startsWith('https://')) {
-    url = 'http://' + url;
-  }
-  if (!url.endsWith('/stream')) {
-    url = url.replace(/\/$/, '') + '/stream';
-  }
+  if (!url.startsWith('http://') && !url.startsWith('https://')) url = 'http://' + url;
+  if (!url.endsWith('/stream')) url = url.replace(/\/$/, '') + '/stream';
   document.getElementById('camUrl').value = url;
   document.getElementById('camImg').src = url;
 }
 
+function showBanner(text) {
+  const b = document.getElementById('alertBanner');
+  b.innerText = "EMERGENCY WI-FI ALERT: " + text;
+  b.style.display = "block";
+  setTimeout(() => { b.style.display = "none"; }, 8000);
+}
+
 function logEvent(type, detail) {
+  const zoneName = document.getElementById('activeZone').selectedOptions[0].text;
   if (type === 'OBSTACLE') counts.obs++;
-  if (type === 'SECURITY') counts.alr++;
+  if (type === 'SECURITY') {
+    counts.alr++;
+    showBanner(`${detail} (${zoneName})`);
+  }
   document.getElementById('obs').innerText = counts.obs;
   document.getElementById('alr').innerText = counts.alr;
 
   const time = new Date().toLocaleTimeString();
   const li = document.createElement('li');
-  li.innerText = `[${time}] ${type}: ${detail}`;
+  li.innerText = `[${time}] [${zoneName}] ${type}: ${detail}`;
   document.getElementById('logs').prepend(li);
   updateRiskTable();
 }
 
-function logDelivery() {
+function logDelivery(detail = 'RFID verified parcel handover complete') {
   counts.dlv++;
   document.getElementById('dlv').innerText = counts.dlv;
-  document.getElementById('boxStatus').innerText = 'UNLOCKED (5s)';
-  logEvent('DELIVERY', 'RFID verified parcel handover complete');
-  setTimeout(() => { document.getElementById('boxStatus').innerText = 'LOCKED'; }, 5000);
+  logEvent('DELIVERY', detail);
 }
 
 function updateRiskTable() {
   const hour = new Date().getHours();
   const nightBonus = (hour >= 20 || hour <= 5) ? 25 : 0;
+  const activeIdx = parseInt(document.getElementById('activeZone').value);
 
   const zones = [
     { name: 'Main Gate', base: 45 },
-    { name: 'ECE Block (Active)', base: 30 + (counts.obs * 4) + (counts.alr * 18) },
+    { name: 'ECE Block', base: 30 },
     { name: 'Library Corridor', base: 25 + nightBonus },
     { name: 'Canteen', base: 40 - (nightBonus / 2) }
   ];
+
+  zones[activeIdx].name += ' (Active)';
+  zones[activeIdx].base += (counts.obs * 4) + (counts.alr * 18);
 
   const tbody = document.getElementById('riskTable');
   tbody.innerHTML = zones.map(z => {
@@ -123,31 +191,39 @@ function updateRiskTable() {
   }).join('');
 }
 
-// Auto-poll combined Pico + ESP32-CAM status every 1.5 seconds
+// Poll all Pico values from ESP32-CAM /status every 1 second
 setInterval(async () => {
   try {
     const camBase = document.getElementById('camUrl').value.replace('/stream', '');
     const res = await fetch(camBase + '/status');
     const data = await res.json();
 
-    document.getElementById('linkState').innerText = 'Rover Live';
+    document.getElementById('linkState').innerText = 'Live Connected';
+    document.getElementById('roverMode').innerText = data.mode;
     document.getElementById('motorState').innerText = data.motor;
+    document.getElementById('boxStatus').innerText = data.box;
+    document.getElementById('camAngle').innerText = data.camAngle + '°';
+
+    document.getElementById('distF').innerText = (data.f == "-1") ? "OUT" : data.f + " cm";
+    document.getElementById('distL').innerText = (data.l == "-1") ? "OUT" : data.l + " cm";
+    document.getElementById('distR').innerText = (data.r == "-1") ? "OUT" : data.r + " cm";
+    document.getElementById('tiltRoll').innerText = data.roll + "°";
+    document.getElementById('tiltPitch').innerText = data.pitch + "°";
 
     if (data.eventId > lastSeenEventId) {
       lastSeenEventId = data.eventId;
       if (data.type === 'DELIVERY') {
-        logDelivery();
+        logDelivery(data.detail);
       } else {
         logEvent(data.type, data.detail);
       }
     }
   } catch (e) {
-    document.getElementById('linkState').innerText = 'Waiting for Rover Wi-Fi';
+    document.getElementById('linkState').innerText = 'Waiting for Rover';
   }
-}, 1500);
+}, 1000);
 
 updateRiskTable();
 </script>
 </body>
 </html>
-
