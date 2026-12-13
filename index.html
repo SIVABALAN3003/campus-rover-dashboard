@@ -254,7 +254,6 @@ ${level}
 `;
 }).join('');
 }
-// Poll all 14 Pico sensor & state values from Port 80 (/status) every 1 second
 setInterval(async () => {
 try {
 const apiBase = getApiBase();
@@ -289,4 +288,3 @@ document.getElementById('linkState').innerText = 'Waiting for Rover';
 }
 }, 1000);
 updateRiskTable();
-
