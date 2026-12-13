@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Autonomous Campus Rover Dashboard</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #0f172a; color: #f8fafc; margin: 20px; }
+  h2 { color: #38bdf8; margin-bottom: 4px; }
+  .sub { color: #94a3b8; margin-bottom: 18px; font-size: 0.95em; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; }
+  .card { background: #1e293b; padding: 16px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+  img { width: 100%; border-radius: 8px; background: #000; min-height: 240px; object-fit: cover; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  button { background: #0284c7; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+  button.alert { background: #dc2626; }
+  button.ok { background: #16a34a; }
+  input { padding: 7px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: white; width: 210px; }
+  .badge { padding: 4px 8px; border-radius: 5px; font-weight: bold; font-size: 0.85em; }
+  .low { background: #166534; } .med { background: #a16207; } .high { background: #991b1b; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+  td, th { padding: 8px; border-bottom: 1px solid #334155; text-align: left; }
+  ul { padding-left: 18px; max-height: 150px; overflow-y: auto; line-height: 1.5; }
+</style>
+</head>
+<body>
+
+<h2>AI-Adaptive Autonomous Campus Rover</h2>
+<div class="sub">Dynamic Delivery, Security & Predictive Risk Detection</div>
+
+<div class="grid">
+  <div class="card">
+    <h3>Live ESP32-CAM Vision Stream</h3>
+    <div style="margin-bottom:10px;">
+      <input id="camUrl" value="http://10.93.164">
+      <button onclick="updateCam()">Connect</button>
+    </div>
+    <img id="camImg" src="http://10.93.164" alt="Connect to ESP32-CAM hotspot to view live feed">
+  </div>
+
+  <div class="card">
+    <h3>Rover Telemetry & Event Logger</h3>
+    <p>Active Zone: <b>ECE Block</b> | Box: <b id="boxStatus">LOCKED</b></p>
+    <p>Obstacles: <b id="obs">0</b> | Security Alerts: <b id="alr">0</b> | Deliveries: <b id="dlv">0</b></p>
+    <div class="controls">
+      <button onclick="logEvent('OBSTACLE', 'Ultrasonic obstacle avoided')">+ Obstacle</button>
+      <button class="alert" onclick="logEvent('SECURITY', 'MPU6050 tilt / motion alert')">+ Security Alert</button>
+      <button class="ok" onclick="logDelivery()">+ RFID Delivery</button>
+    </div>
+    <h4>Patrol Event Logs</h4>
+    <ul id="logs"></ul>
+  </div>
+
+  <div class="card" style="grid-column: 1 / -1;">
+    <h3>Predictive Campus Risk Scoring (Zone & Time Model)</h3>
+    <table>
+      <thead><tr><th>Campus Zone</th><th>Predicted Risk Level</th><th>Risk Score</th><th>Patrol Priority</th></tr></thead>
+      <tbody id="riskTable"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+let counts = { obs: 0, alr: 0, dlv: 0 };
+
+function updateCam() {
+  document.getElementById('camImg').src = document.getElementById('camUrl').value;
+}
+
+function logEvent(type, detail) {
+  if (type === 'OBSTACLE') counts.obs++;
+  if (type === 'SECURITY') counts.alr++;
+  document.getElementById('obs').innerText = counts.obs;
+  document.getElementById('alr').innerText = counts.alr;
+
+  const time = new Date().toLocaleTimeString();
+  const li = document.createElement('li');
+  li.innerText = `[${time}] ${type}: ${detail}`;
+  document.getElementById('logs').prepend(li);
+  updateRiskTable();
+}
+
+function logDelivery() {
+  counts.dlv++;
+  document.getElementById('dlv').innerText = counts.dlv;
+  document.getElementById('boxStatus').innerText = 'UNLOCKED (5s)';
+  logEvent('DELIVERY', 'RFID verified parcel handover complete');
+  setTimeout(() => { document.getElementById('boxStatus').innerText = 'LOCKED'; }, 5000);
+}
+
+function updateRiskTable() {
+  const hour = new Date().getHours();
+  const nightBonus = (hour >= 20 || hour <= 5) ? 25 : 0;
+
+  const zones = [
+    { name: 'Main Gate', base: 45 },
+    { name: 'ECE Block (Active)', base: 30 + (counts.obs * 4) + (counts.alr * 18) },
+    { name: 'Library Corridor', base: 25 + nightBonus },
+    { name: 'Canteen', base: 40 - (nightBonus / 2) }
+  ];
+
+  const tbody = document.getElementById('riskTable');
+  tbody.innerHTML = zones.map(z => {
+    let score = Math.min(98, Math.max(12, Math.round(z.base + nightBonus * 0.5)));
+    let level = score >= 70 ? ['HIGH RISK', 'high', 'Immediate Patrol'] :
+                score >= 45 ? ['MEDIUM RISK', 'med', 'Routine Check'] :
+                              ['LOW RISK', 'low', 'Normal'];
+    return `<tr>
+      <td>${z.name}</td>
+      <td><span class="badge ${level[1]}">${level[0]}</span></td>
+      <td>${score}%</td>
+      <td>${level[2]}</td>
+    </tr>`;
+  }).join('');
+}
+
+updateRiskTable();
+</script>
+</body>
+</html>
